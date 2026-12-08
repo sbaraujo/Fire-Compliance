@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { BookOpen, Download, Printer } from 'lucide-react';
+import { BookOpen, Download, FileDown, Printer } from 'lucide-react';
 import { BRAZIL_STATES, NORMATIVE_HIERARCHY_NOTE, OCCUPANCY_GROUPS } from '../config/brazilNorms';
 import { BRAND_ASSETS, TECHNICAL_MEDIA } from '../config/media';
+import { generateUserManualPdf, triggerSafeNativePrint } from '../core/pdfGenerator';
 import { escapeHtml, triggerFileDownload } from '../core/sanitize';
 import {
   LICENSE_TIER_INFO,
@@ -449,15 +450,32 @@ const CalibrationMethodsDiagram: React.FC = () => (
 
 export const ManualPage: React.FC<ManualPageProps> = ({ activeOrg, user, onNotify, t }) => {
   const [includeStateTable, setIncludeStateTable] = useState(true);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const articleRef = useRef<HTMLElement>(null);
   const emissionDate = new Date().toLocaleDateString('pt-BR');
 
+  const handleDownloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const fileName = await generateUserManualPdf({
+        activeOrg,
+        user,
+        includeStateTable,
+        chapters: CHAPTERS,
+        shortcuts: CAD_SHORTCUTS,
+        faq: PRACTICAL_FAQ,
+        glossary: ENGINEERING_GLOSSARY,
+      });
+      onNotify('success', `Manual oficial baixado em PDF: ${fileName}`);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Erro ao gerar PDF do manual.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const handlePrintPdf = () => {
-    onNotify(
-      'info',
-      'Janela de impressão aberta. Escolha "Salvar como PDF", papel A4 e marque "Gráficos de segundo plano".'
-    );
-    window.setTimeout(() => window.print(), 120);
+    triggerSafeNativePrint(onNotify);
   };
 
   const handleDownloadHtml = () => {
@@ -545,18 +563,27 @@ export const ManualPage: React.FC<ManualPageProps> = ({ activeOrg, user, onNotif
           <button
             type="button"
             onClick={handleDownloadHtml}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3.5 py-2 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3 py-2 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9]"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Baixar Manual HTML</span>
+            <span>Baixar HTML</span>
           </button>
           <button
             type="button"
             onClick={handlePrintPdf}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1677A8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#102B46]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3 py-2 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9]"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Imprimir / Salvar PDF</span>
+            <span>Imprimir</span>
+          </button>
+          <button
+            type="button"
+            disabled={pdfBusy}
+            onClick={() => void handleDownloadPdf()}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1677A8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#102B46] disabled:opacity-50"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>{pdfBusy ? 'Gerando PDF...' : 'Baixar PDF (A4)'}</span>
           </button>
         </div>
       </div>
@@ -593,7 +620,7 @@ export const ManualPage: React.FC<ManualPageProps> = ({ activeOrg, user, onNotif
         {/* Printable Document */}
         <article
           ref={articleRef}
-          className="print-container rounded-lg border border-[#DCE3EB] bg-white overflow-hidden"
+          className="print-container print-force-light rounded-lg border border-[#DCE3EB] bg-white overflow-hidden"
         >
           {/* Official Cover */}
           <header className="bg-[#102B46] text-white p-8 sm:p-12 space-y-6">

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, Building2, MapPin, Network, Search, Users, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, MapPin, Network, Search, ShieldAlert, Users, X } from 'lucide-react';
 import { BRAZIL_STATES } from '../../config/brazilNorms';
 import type { ActiveRoute, Building, Client, Organization, PublicUser } from '../../domain/types';
 
@@ -15,7 +15,7 @@ interface GlobalSearchModalProps {
 
 interface SearchHit {
   id: string;
-  group: 'Edificações' | 'Clientes' | 'Usuários' | 'Organizações' | 'Jurisdições (UF)' | 'Manual';
+  group: 'Módulos' | 'Edificações' | 'Clientes' | 'Usuários' | 'Organizações' | 'Jurisdições (UF)' | 'Manual';
   title: string;
   subtitle: string;
   route: ActiveRoute;
@@ -65,6 +65,23 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const hits = useMemo<SearchHit[]>(() => {
     const q = term.trim().toLowerCase();
     const out: SearchHit[] = [];
+
+    if (
+      !q ||
+      'avaliacao avaliacão risco incendio matriz 5x5 laudo pdf conformidade checklist plano acao'.includes(q) ||
+      q.includes('risc') ||
+      q.includes('pdf') ||
+      q.includes('matriz') ||
+      q.includes('laudo')
+    ) {
+      out.push({
+        id: 'mod-risk-assessment',
+        group: 'Módulos',
+        title: 'Avaliação de Risco de Incêndio & Gerador de PDF',
+        subtitle: 'Matriz 5×5, checklist de 14 sistemas, plano de ação e emissão A4 em PDF',
+        route: 'risk-assessment',
+      });
+    }
 
     for (const b of buildings) {
       if (
@@ -165,6 +182,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   const iconFor = (group: SearchHit['group']) => {
     switch (group) {
+      case 'Módulos':
+        return <ShieldAlert className="w-4 h-4 text-[#00B4D8]" />;
       case 'Edificações':
         return <Building2 className="w-4 h-4 text-[#1677A8]" />;
       case 'Clientes':

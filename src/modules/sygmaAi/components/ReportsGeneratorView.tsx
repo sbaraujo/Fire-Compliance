@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { FileSpreadsheet, FileText, Printer } from 'lucide-react';
+import { FileDown, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { BRAND_ASSETS } from '../../../config/media';
+import { generateStructuredReportPdf, triggerSafeNativePrint } from '../../../core/pdfGenerator';
 import type { Organization, PublicUser } from '../../../domain/types';
 import { SafeImage } from '../../../components/ui/SafeImage';
 import {
@@ -61,12 +62,10 @@ export const ReportsGeneratorView: React.FC<ReportsGeneratorViewProps> = ({
   const todayStr = new Date().toLocaleDateString('pt-BR');
   const slug = project.code.replace(/[^A-Za-z0-9_-]/g, '_');
 
-  const handleExportDocx = async () => {
-    setExporting(true);
-    try {
-      const sections: DocxSection[] = [
-        {
-          heading: '1. Identificação do Empreendimento e Documentos Analisados',
+  const buildReportSections = (): DocxSection[] => {
+    const sections: DocxSection[] = [
+      {
+        heading: '1. Identificação do Empreendimento e Documentos Analisados',
           paragraphs: [
             `Empreendimento: ${project.name} (${project.code})`,
             `Jurisdição: ${state.name} (${state.uf}) — ${state.agency} (${state.normPrefix})`,
@@ -182,6 +181,45 @@ export const ReportsGeneratorView: React.FC<ReportsGeneratorViewProps> = ({
         });
       }
 
+    return sections;
+  };
+
+  const handleExportPdf = async () => {
+    setExporting(true);
+    try {
+      const sections = buildReportSections();
+      const openFindings = sortedFindings.filter((f) => f.status !== 'RESOLVIDA' && f.status !== 'JUSTIFICADA').length;
+      const fileName = await generateStructuredReportPdf({
+        title: reportMeta.title,
+        subtitle: reportMeta.subtitle,
+        code: reportMeta.code,
+        revision: project.activeRevision,
+        orgName: activeOrg?.tradeName ?? 'SYGMA AIS',
+        authorName: project.technicalResponsible || user.fullName,
+        authorReg: project.creaReg || user.professionalReg || undefined,
+        includeCover,
+        kpis: [
+          { label: 'Documentos', value: String(bundle.documents.length) },
+          { label: 'Ocorrências abertas', value: `${openFindings}/${sortedFindings.length}` },
+          { label: 'Medições válidas', value: `${bundle.measurements.filter((m) => m.isCalibrated).length}/${bundle.measurements.length}` },
+          { label: 'Símbolos ativos', value: String(activeElements.length) },
+        ],
+        sections,
+        disclaimer: ENGINEERING_DISCLAIMER,
+        fileName: `SYGMA_${reportMeta.code}_${slug}_${project.activeRevision.replace(/\s+/g, '')}.pdf`,
+      });
+      onNotify('success', `${reportMeta.code} baixado em PDF: ${fileName}`);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Erro ao gerar PDF.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportDocx = async () => {
+    setExporting(true);
+    try {
+      const sections = buildReportSections();
       const blob = await generateDocxBlob({
         title: `${reportMeta.code} — ${reportMeta.title}`,
         subtitle: reportMeta.subtitle,
@@ -327,10 +365,18 @@ export const ReportsGeneratorView: React.FC<ReportsGeneratorViewProps> = ({
             </label>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="rounded-md bg-[#102B46] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#1677A8] flex items-center gap-1.5"
+              disabled={exporting}
+              onClick={() => void handleExportPdf()}
+              className="rounded-md bg-[#1677A8] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#102B46] flex items-center gap-1.5 disabled:opacity-45"
             >
-              <Printer className="w-3.5 h-3.5" /> Imprimir / Salvar PDF
+              <FileDown className="w-3.5 h-3.5" /> {exporting ? 'Gerando...' : 'Baixar PDF (A4)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerSafeNativePrint(onNotify)}
+              className="rounded-md border border-[#CBD5E1] text-[#0A2540] bg-white px-3 py-2 text-xs font-semibold hover:bg-[#F3F6F9] flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" /> Imprimir
             </button>
             <button
               type="button"
@@ -372,7 +418,7 @@ export const ReportsGeneratorView: React.FC<ReportsGeneratorViewProps> = ({
       </div>
 
       {/* Printable A4 Report Preview */}
-      <article className="print-container rounded-lg border border-[#DCE3EB] bg-white shadow-sm overflow-hidden">
+      <article className="print-container print-force-light rounded-lg border border-[#DCE3EB] bg-white shadow-sm overflow-hidden">
         {includeCover && (
           <div className="print-cover bg-[#102B46] text-white p-8 sm:p-12 space-y-8 print-page-break">
             <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-6">
@@ -472,7 +518,7 @@ export const ReportsGeneratorView: React.FC<ReportsGeneratorViewProps> = ({
                     <th className="p-2 text-left">Pavimento</th>
                     <th className="p-2 text-left">Rev.</th>
                     <th className="p-2 text-left">Págs</th>
-                    <th className="p-2 text-left">SHA-256</th>
+                    <th className="p-2 text-left">Cód. Verificação</th>
                   </tr>
                 </thead>
                 <tbody>

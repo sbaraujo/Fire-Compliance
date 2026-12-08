@@ -44,20 +44,201 @@
   }
 }
 
-/* Professional A4 PDF Print Stylesheet for User Manual, Architecture & Building Passports */
+/* ============================================================================
+   DAY / NIGHT MODE (Calibrated Engineering Dark Palette)
+   Canvas: #0B1220 · Card: #111B2E · Elevated/Soft: #17233A · Border: #253552
+   Bypassed inside .print-force-light, html.printing-light, and @media print
+   so PDF/paper document previews always stay crisp white with dark ink.
+   ============================================================================ */
+html.dark:not(.printing-light),
+html.dark:not(.printing-light) body {
+  background-color: #0B1220;
+  color: #E2E8F0;
+}
+
+/* Primary app canvas backgrounds */
+html.dark:not(.printing-light) :is(.bg-\[\#F3F6F9\], .bg-\[\#F3F6F9\]\/70, .bg-\[\#F3F6F9\]\/80, .bg-\[\#F3F6F9\]\/60):not(.print-force-light):not(.print-force-light *) {
+  background-color: #0B1220;
+}
+
+/* Cards, modals, dropdowns, headers & footers */
+html.dark:not(.printing-light) .bg-white:not(.print-force-light):not(.print-force-light *) {
+  background-color: #111B2E;
+}
+
+/* Soft elevated / table header / callout surfaces */
+html.dark:not(.printing-light) :is(.bg-\[\#F8FAFC\], .bg-\[\#F1F5F9\], .bg-slate-50, .bg-slate-100):not(.print-force-light):not(.print-force-light *) {
+  background-color: #17233A;
+}
+
+html.dark:not(.printing-light) :is(.bg-\[\#E2E8F0\], .bg-\[\#DCE3EB\]):not(.print-force-light):not(.print-force-light *) {
+  background-color: #253552;
+}
+
+/* Subtle tinted semantic surfaces in Night mode */
+html.dark:not(.printing-light) :is(.bg-\[\#F0F9FF\], .bg-\[\#E0F2FE\]):not(.print-force-light):not(.print-force-light *) {
+  background-color: rgba(14, 165, 233, 0.14);
+}
+
+html.dark:not(.printing-light) :is(.bg-\[\#ECFDF5\], .bg-\[\#ECFDF5\]\/70, .bg-\[\#D1FAE5\]):not(.print-force-light):not(.print-force-light *) {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark:not(.printing-light) :is(.bg-\[\#FFFBEB\], .bg-\[\#FFFBEB\]\/80, .bg-\[\#FEF3C7\]):not(.print-force-light):not(.print-force-light *) {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark:not(.printing-light) :is(.bg-\[\#FEF2F2\], .bg-\[\#FEE2E2\]):not(.print-force-light):not(.print-force-light *) {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+/* Sidebar remains rich deep navy, slightly grounded against dark canvas */
+html.dark:not(.printing-light) aside .bg-\[\#102B46\] {
+  background-color: #0D1E34;
+}
+html.dark:not(.printing-light) aside .bg-\[\#0A2540\] {
+  background-color: #081526;
+}
+
+/* Borders & Dividers */
+html.dark:not(.printing-light) :is(
+  .border-\[\#DCE3EB\],
+  .border-\[\#CBD5E1\],
+  .border-\[\#E2E8F0\],
+  .border-\[\#F1F5F9\],
+  .border-slate-200,
+  .border-slate-300
+):not(.print-force-light):not(.print-force-light *) {
+  border-color: #253552;
+}
+
+html.dark:not(.printing-light) :is(
+  .divide-\[\#DCE3EB\],
+  .divide-\[\#E2E8F0\],
+  .divide-\[\#F1F5F9\],
+  .divide-slate-200
+):not(.print-force-light):not(.print-force-light *) > :not(:last-child) {
+  border-color: #1F2E48;
+}
+
+/* Typography hierarchy */
+html.dark:not(.printing-light) :is(.text-\[\#0A2540\], .text-\[\#102B46\], .text-\[\#0F172A\], .text-\[\#1E293B\]):not(.print-force-light):not(.print-force-light *) {
+  color: #F1F5F9;
+}
+
+html.dark:not(.printing-light) :is(.text-\[\#334155\], .text-\[\#475569\]):not(.print-force-light):not(.print-force-light *) {
+  color: #CBD5E1;
+}
+
+html.dark:not(.printing-light) :is(.text-\[\#687786\], .text-\[\#64748B\]):not(.print-force-light):not(.print-force-light *) {
+  color: #94A3B8;
+}
+
+/* Legible accent & status inks on dark surfaces */
+html.dark:not(.printing-light) .text-\[\#1677A8\]:not(.print-force-light):not(.print-force-light *) {
+  color: #38BDF8;
+}
+
+html.dark:not(.printing-light) :is(.text-\[\#047857\], .text-\[\#15803D\], .text-\[\#065F46\]):not(.print-force-light):not(.print-force-light *) {
+  color: #34D399;
+}
+
+html.dark:not(.printing-light) :is(.text-\[\#B45309\], .text-\[\#92400E\]):not(.print-force-light):not(.print-force-light *) {
+  color: #FBBF24;
+}
+
+html.dark:not(.printing-light) :is(.text-\[\#B91C1C\], .text-\[\#991B1B\]):not(.print-force-light):not(.print-force-light *) {
+  color: #F87171;
+}
+
+html.dark:not(.printing-light) .text-\[\#0369A1\]:not(.print-force-light):not(.print-force-light *) {
+  color: #7DD3FC;
+}
+
+/* Hover states */
+html.dark:not(.printing-light) :is(.hover\:bg-\[\#F3F6F9\], .hover\:bg-\[\#F8FAFC\], .hover\:bg-\[\#F1F5F9\]):not(.print-force-light):not(.print-force-light *):hover {
+  background-color: #1D2D49;
+}
+
+html.dark:not(.printing-light) :is(.hover\:bg-\[\#F0F9FF\], .hover\:bg-\[\#E0F2FE\]):not(.print-force-light):not(.print-force-light *):hover {
+  background-color: rgba(56, 189, 248, 0.22);
+}
+
+html.dark:not(.printing-light) .hover\:bg-\[\#FEF2F2\]:not(.print-force-light):not(.print-force-light *):hover {
+  background-color: rgba(239, 68, 68, 0.22);
+}
+
+html.dark:not(.printing-light) .hover\:text-\[\#0A2540\]:not(.print-force-light):not(.print-force-light *):hover {
+  color: #FFFFFF;
+}
+
+/* Form controls */
+html.dark:not(.printing-light) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea):not(.print-force-light):not(.print-force-light *) {
+  background-color: #0E1729;
+  color: #F1F5F9;
+  border-color: #304364;
+}
+
+html.dark:not(.printing-light) :is(input, textarea):not(.print-force-light):not(.print-force-light *)::placeholder {
+  color: #64748B;
+}
+
+html.dark:not(.printing-light) option {
+  background-color: #111B2E;
+  color: #F1F5F9;
+}
+
+/* Keep crisp white paper border elevation on document previews inside Night mode */
+html.dark:not(.printing-light) .print-force-light {
+  background-color: #FFFFFF;
+  color: #0A2540;
+  border-color: #304364;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Subtle dark scrollbars */
+html.dark:not(.printing-light) {
+  scrollbar-color: #304364 #0B1220;
+}
+
+/* ============================================================================
+   A4 PDF PRINT STYLESHEET
+   Guarantees clean white paper output across Manual, Building Passport,
+   Fire Risk Assessment, SYGMA AI Reports, Pre-Audit Protocol, and CAD Sheets.
+   ============================================================================ */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 16mm 14mm 18mm 14mm;
+    margin: 14mm 12mm 16mm 12mm;
   }
 
-  html, body {
+  html,
+  html.dark,
+  body,
+  html.dark body {
     background: #ffffff !important;
     color: #0A2540 !important;
-    font-size: 9.5pt !important;
-    line-height: 1.48 !important;
+    font-size: 9.2pt !important;
+    line-height: 1.46 !important;
+    height: auto !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  main,
+  #root,
+  #root > div,
+  #root > div > div {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
 
   .no-print {
@@ -76,6 +257,26 @@
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
+    color: #0A2540 !important;
+    overflow: visible !important;
+  }
+
+  /* Ensure full-screen print preview modals print cleanly without clipping */
+  .print-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .print-modal-root > div {
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
   }
 
   .print-page-break {
@@ -96,13 +297,14 @@
     background: #102B46 !important;
     color: #ffffff !important;
     padding: 18mm !important;
-    margin: -16mm -14mm 0 -14mm !important;
-    width: calc(100% + 28mm) !important;
+    margin: -14mm -12mm 0 -12mm !important;
+    width: calc(100% + 24mm) !important;
     break-after: page;
     page-break-after: always;
   }
 
-  img {
+  img,
+  svg {
     max-width: 100% !important;
     break-inside: avoid;
   }

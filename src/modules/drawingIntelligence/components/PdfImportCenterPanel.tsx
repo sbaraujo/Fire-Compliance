@@ -118,6 +118,9 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [analysisDpi, setAnalysisDpi] = useState<number>(150);
   const [maxPages, setMaxPages] = useState<number>(30);
+  const [pageRangeInput, setPageRangeInput] = useState<string>('');
+  const [vectorMode, setVectorMode] = useState<'FAST_IMG' | 'LIGHT' | 'STANDARD' | 'DETAILED'>('STANDARD');
+  const [generateThumbnails, setGenerateThumbnails] = useState<boolean>(true);
   const [revisionInput, setRevisionInput] = useState<string>('');
   const [disciplineInput, setDisciplineInput] = useState<string>(DISCIPLINE_OPTIONS[0]);
   const [buildingId, setBuildingId] = useState<string>('');
@@ -181,6 +184,9 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
         prev.map((q) => (q.id === qid ? { ...q, status: 'RUNNING', stage: 'Iniciando leitura...', percent: 4 } : q))
       );
 
+      const fileStart = performance.now();
+      const maxVectorsPerPage =
+        vectorMode === 'LIGHT' ? 1000 : vectorMode === 'DETAILED' ? 6000 : 2500;
       try {
         const res = await importDrawingFile({
           file,
@@ -194,6 +200,10 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
             ...DEFAULT_IMPORT_LIMITS,
             analysisDpi,
             maxPages: Math.max(1, Math.min(60, maxPages)),
+            maxVectorsPerPage,
+            pageRange: pageRangeInput.trim() || undefined,
+            generateThumbnails,
+            skipVectorExtraction: vectorMode === 'FAST_IMG',
           },
           revision: revisionInput.trim() || undefined,
           discipline: disciplineInput,
@@ -209,6 +219,7 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
         await onDrawingImported(res.drawing, res.dataUrl, res.entities);
         workingList = [res.drawing, ...workingList];
         importedCount += 1;
+        const elapsedSec = ((performance.now() - fileStart) / 1000).toFixed(1).replace('.', ',');
 
         setQueue((prev) =>
           prev.map((q) =>
@@ -216,7 +227,7 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
               ? {
                   ...q,
                   status: 'DONE',
-                  stage: `${res.drawing.totalPages} pág. · ${res.entities.length} elementos extraídos`,
+                  stage: `${res.drawing.totalPages} pág. · ${res.entities.length} elementos · ${elapsedSec} s`,
                   percent: 100,
                 }
               : q
@@ -572,6 +583,31 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
             </label>
 
             <label className="block col-span-2 sm:col-span-1">
+              <span className="text-[11px] font-medium text-[#475569]">Perfil de leitura PDF</span>
+              <select
+                value={vectorMode}
+                onChange={(e) => setVectorMode(e.target.value as 'FAST_IMG' | 'LIGHT' | 'STANDARD' | 'DETAILED')}
+                className="mt-1 w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-sm text-[#0A2540]"
+              >
+                <option value="STANDARD">Padrão (2.500 vetores/pág.)</option>
+                <option value="LIGHT">Leve / Rápido (1.000 vetores)</option>
+                <option value="DETAILED">Detalhado (6.000 vetores)</option>
+                <option value="FAST_IMG">Ultra-rápido (só imagem/scanner)</option>
+              </select>
+            </label>
+
+            <label className="block col-span-2 sm:col-span-1">
+              <span className="text-[11px] font-medium text-[#475569]">Faixa de páginas (opcional)</span>
+              <input
+                type="text"
+                placeholder="Ex.: 1-4, 7 (vazio = todas)"
+                value={pageRangeInput}
+                onChange={(e) => setPageRangeInput(e.target.value)}
+                className="mt-1 w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-sm text-[#0A2540] font-mono"
+              />
+            </label>
+
+            <label className="block col-span-2 sm:col-span-1">
               <span className="text-[11px] font-medium text-[#475569]">Disciplina principal</span>
               <select
                 value={disciplineInput}
@@ -597,6 +633,15 @@ export const PdfImportCenterPanel: React.FC<Props> = ({
               />
             </label>
           </div>
+
+          <label className="inline-flex items-center gap-2 text-[11px] text-[#475569] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={generateThumbnails}
+              onChange={(e) => setGenerateThumbnails(e.target.checked)}
+            />
+            <span>Gerar miniaturas das folhas (desmarque para acelerar PDFs muito extensos)</span>
+          </label>
 
           <label className="block">
             <span className="text-[11px] font-medium text-[#475569]">Vincular à Edificação (opcional)</span>

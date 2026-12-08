@@ -8,7 +8,7 @@
  */
 
 export const DEFAULT_DB_NAME = 'sygma_fire_compliance_v1';
-export const DB_SCHEMA_VERSION = 3;
+export const DB_SCHEMA_VERSION = 4;
 
 export type StoreName =
   | 'organizations'
@@ -36,7 +36,8 @@ export type StoreName =
   | 'di_drawings'
   | 'di_drawing_blobs'
   | 'di_sfddm_entities'
-  | 'di_custom_symbols';
+  | 'di_custom_symbols'
+  | 'risk_assessments';
 
 export const ALL_DATA_STORES: readonly StoreName[] = [
   'organizations',
@@ -155,6 +156,12 @@ function runMigrations(db: IDBDatabase, oldVersion: number): void {
 
     const diSymbols = db.createObjectStore('di_custom_symbols', { keyPath: 'id' });
     diSymbols.createIndex('by_org', 'organizationId', { unique: false });
+  }
+
+  if (oldVersion < 4) {
+    const riskAssessments = db.createObjectStore('risk_assessments', { keyPath: 'id' });
+    riskAssessments.createIndex('by_org', 'organizationId', { unique: false });
+    riskAssessments.createIndex('by_building', 'buildingId', { unique: false });
   }
 }
 

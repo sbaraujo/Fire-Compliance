@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Globe, LogOut, Menu, Search, Building } from 'lucide-react';
+import { ChevronDown, Globe, LogOut, Menu, Moon, Search, Sun, Building } from 'lucide-react';
 import { ROLE_METADATA } from '../../domain/permissions';
 import type { ActiveRoute, Organization, PublicUser } from '../../domain/types';
 import { LOCALE_OPTIONS, type LocaleCode, type TranslationDictionary } from '../../i18n/translations';
@@ -17,6 +17,8 @@ interface TopBarProps {
   onOpenMobileMenu: () => void;
   locale: LocaleCode;
   onChangeLocale: (locale: LocaleCode) => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   t: TranslationDictionary;
 }
 
@@ -32,6 +34,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenMobileMenu,
   locale,
   onChangeLocale,
+  theme,
+  onToggleTheme,
   t,
 }) => {
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
@@ -56,6 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     dashboard: t.nav.dashboard,
     'drawing-intelligence': t.nav.drawingIntelligence,
     'sygma-ai': t.nav.sygmaAi,
+    'risk-assessment': t.nav.riskAssessment,
     organizations: t.nav.organizations,
     users: t.nav.users,
     clients: t.nav.clients,
@@ -172,6 +177,28 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
 
         <PWAInstallButton label={t.topbar.installApp} compact />
+
+        {/* Day / Night theme toggle */}
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          title={theme === 'dark' ? t.topbar.lightMode : t.topbar.darkMode}
+          aria-label={theme === 'dark' ? t.topbar.lightMode : t.topbar.darkMode}
+          aria-pressed={theme === 'dark'}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0A2540] hover:bg-[#F3F6F9] rounded-md border border-[#DCE3EB] transition-colors whitespace-nowrap shrink-0"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="w-3.5 h-3.5 text-[#FBBF24]" />
+              <span className="hidden sm:inline">{t.topbar.lightMode}</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-3.5 h-3.5 text-[#1677A8]" />
+              <span className="hidden sm:inline">{t.topbar.darkMode}</span>
+            </>
+          )}
+        </button>
 
         {/* Language switcher */}
         <div ref={langRef} className="relative">

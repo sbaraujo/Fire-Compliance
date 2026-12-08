@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Download,
+  FileDown,
   FileText,
   Paperclip,
   Pencil,
@@ -8,6 +9,7 @@ import {
   Printer,
   RotateCcw,
   Search,
+  ShieldAlert,
   Trash2,
   Upload,
   X,
@@ -20,6 +22,7 @@ import {
 } from '../config/brazilNorms';
 import { BRAND_ASSETS } from '../config/media';
 import { generateUuid } from '../core/crypto';
+import { generateBuildingPassportPdf, triggerSafeNativePrint } from '../core/pdfGenerator';
 import {
   buildCsv,
   isSafeDownloadDataUrl,
@@ -61,6 +64,7 @@ interface BuildingsPageProps {
   auditLogs: AuditLog[];
   onRefresh: () => Promise<void>;
   onNotify: (kind: 'success' | 'error' | 'info', text: string) => void;
+  onOpenRiskAssessment?: (buildingId: string) => void;
   t: TranslationDictionary;
 }
 
@@ -169,6 +173,7 @@ export const BuildingsPage: React.FC<BuildingsPageProps> = ({
   auditLogs,
   onRefresh,
   onNotify,
+  onOpenRiskAssessment,
   t,
 }) => {
   const canCreate = hasPermission(session.user.role, 'building:create');
@@ -189,6 +194,7 @@ export const BuildingsPage: React.FC<BuildingsPageProps> = ({
   const [newReform, setNewReform] = useState({ date: '', description: '', responsible: '', referenceDoc: '' });
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Building | null>(null);
   const [passportBuilding, setPassportBuilding] = useState<Building | null>(null);
@@ -489,7 +495,17 @@ export const BuildingsPage: React.FC<BuildingsPageProps> = ({
           >
             ← Voltar para lista de edificações
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenRiskAssessment && (
+              <button
+                type="button"
+                onClick={() => onOpenRiskAssessment(passportBuilding.id)}
+                className="flex items-center gap-1.5 rounded-md border border-[#1677A8]/40 bg-[#F0F9FF] px-3 py-1.5 text-xs font-semibold text-[#102B46] hover:bg-[#E0F2FE]"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-[#1677A8]" />
+                <span>Avaliar Risco &amp; PDF</span>
+              </button>
+            )}
             {canUpdate && (
               <button
                 type="button"
@@ -506,20 +522,46 @@ export const BuildingsPage: React.FC<BuildingsPageProps> = ({
               className="flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3 py-1.5 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9]"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Exportar JSON</span>
+              <span>JSON</span>
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-md bg-[#1677A8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#102B46]"
+              onClick={() => triggerSafeNativePrint(onNotify)}
+              className="flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3 py-1.5 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9]"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Imprimir / Salvar PDF</span>
+              <span>Imprimir</span>
+            </button>
+            <button
+              type="button"
+              disabled={pdfBusy}
+              onClick={async () => {
+                setPdfBusy(true);
+                try {
+                  const fileName = await generateBuildingPassportPdf({
+                    organization: activeOrg,
+                    building: passportBuilding,
+                    client: pClient ?? null,
+                    attachments,
+                    history: pLogs,
+                    statusLabel: pStatus.label,
+                  });
+                  onNotify('success', `Passaporte PDF baixado: ${fileName}`);
+                } catch (err) {
+                  onNotify('error', err instanceof Error ? err.message : 'Erro ao gerar PDF do passaporte.');
+                } finally {
+                  setPdfBusy(false);
+                }
+              }}
+              className="flex items-center gap-1.5 rounded-md bg-[#1677A8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#102B46] disabled:opacity-50"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>{pdfBusy ? 'Gerando PDF...' : 'Baixar PDF'}</span>
             </button>
           </div>
         </div>
 
-        <article className="print-container rounded-lg border border-[#DCE3EB] bg-white p-6 sm:p-8 space-y-6">
+        <article className="print-container print-force-light rounded-lg border border-[#DCE3EB] bg-white p-6 sm:p-8 space-y-6">
           {/* Official Report Header (Prompt §23) */}
           <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#102B46]">
             <div className="flex items-center gap-3">

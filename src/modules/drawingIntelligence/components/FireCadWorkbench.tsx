@@ -16,6 +16,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileDown,
   FlipHorizontal2,
   FlipVertical2,
   Grid3X3,
@@ -52,6 +53,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { generateUuid } from '../../../core/crypto';
+import { generateCadSheetPdf, triggerSafeNativePrint } from '../../../core/pdfGenerator';
 import type { SessionState } from '../../../domain/types';
 import { downloadDxfFile } from '../dxfExporter';
 import { rasterizePdfPage } from '../pdfVectorEngine';
@@ -3818,15 +3820,15 @@ export const FireCadWorkbench: React.FC<Props> = ({
 
       {/* Modal: Print / PDF in Scale */}
       {printPreviewUrl && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="print-modal-root fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white border border-[#CBD5E1] rounded-sm max-w-4xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 print:hidden">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 no-print print:hidden">
               <h4 className="text-sm font-semibold text-[#0A2540]">Impressão / Exportação PDF da Prancha</h4>
               <button type="button" onClick={() => setPrintPreviewUrl(null)}>
                 <X className="w-4 h-4 text-[#64748B]" />
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-3 print:hidden">
+            <div className="flex flex-wrap items-center gap-2.5 no-print print:hidden">
               <label className="flex items-center gap-2 text-xs">
                 <span className="text-[#475569]">Escala no carimbo:</span>
                 <input
@@ -3838,21 +3840,39 @@ export const FireCadWorkbench: React.FC<Props> = ({
               </label>
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-3 py-1.5 bg-[#0A2540] text-white text-xs font-medium rounded-xs flex items-center gap-1.5"
+                onClick={() => {
+                  if (!printPreviewUrl) return;
+                  void generateCadSheetPdf({
+                    imageDataUrl: printPreviewUrl,
+                    drawing,
+                    page: activePage,
+                    scaleText: printScaleText,
+                    entities: pageEntities,
+                    includeSummaryPage: true,
+                  });
+                }}
+                className="px-3.5 py-1.5 bg-[#1677A8] hover:bg-[#102B46] text-white text-xs font-semibold rounded-xs flex items-center gap-1.5"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                Baixar PDF (A4 Paisagem)
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerSafeNativePrint()}
+                className="px-3 py-1.5 border border-[#CBD5E1] bg-white text-[#0A2540] hover:bg-[#F3F6F9] text-xs font-medium rounded-xs flex items-center gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5" />
-                Imprimir / Salvar PDF
+                Imprimir
               </button>
               <button
                 type="button"
                 onClick={handleExportPng}
-                className="px-3 py-1.5 border border-[#CBD5E1] text-xs rounded-xs"
+                className="px-3 py-1.5 border border-[#CBD5E1] bg-white text-[#0A2540] hover:bg-[#F3F6F9] text-xs rounded-xs"
               >
                 Baixar PNG
               </button>
             </div>
-            <div className="border border-[#0A2540] p-2 bg-white">
+            <div className="print-container print-force-light border border-[#0A2540] p-2 bg-white">
               <img src={printPreviewUrl} alt="Prévia da prancha" className="w-full h-auto block" />
               <div className="mt-2 pt-2 border-t border-[#0A2540] flex justify-between text-[10px] font-mono text-[#0A2540]">
                 <span>SYGMA FIRE COMPLIANCE AI · {drawing.fileName} · {activePage.floorLabel}</span>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Building2, Compass, DatabaseBackup, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Building2, Compass, DatabaseBackup, Plus, ShieldAlert, Sparkles } from 'lucide-react';
 import { BRAZIL_STATES, DOCUMENT_STATUS_OPTIONS, OCCUPANCY_GROUPS } from '../config/brazilNorms';
 import { TECHNICAL_MEDIA } from '../config/media';
 import { hasPermission, LICENSE_TIER_INFO } from '../domain/permissions';
@@ -228,6 +228,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5 text-[#00B4D8]" />
               <span>SYGMA AI · Projetos</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+            <span className="text-white/25" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('risk-assessment')}
+              className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#00B4D8] transition-colors whitespace-nowrap"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-[#00B4D8]" />
+              <span>Risco &amp; Laudo PDF</span>
               <ArrowRight className="w-3 h-3" />
             </button>
             <span className="text-white/25" aria-hidden="true">

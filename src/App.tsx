@@ -43,11 +43,15 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DrawingIntelligencePage } from './pages/DrawingIntelligencePage';
 import { ManualPage } from './pages/ManualPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
+import { RiskAssessmentPage } from './pages/RiskAssessmentPage';
 import { SygmaAiPage } from './pages/SygmaAiPage';
 import { UsersPage } from './pages/UsersPage';
 
 const PREF_LOCALE_KEY = 'sygma_ui_locale';
 const PREF_SIDEBAR_KEY = 'sygma_ui_sidebar_collapsed';
+const PREF_THEME_KEY = 'sygma_ui_theme';
+
+type UiTheme = 'light' | 'dark';
 
 function loadInitialLocale(): LocaleCode {
   try {
@@ -59,6 +63,16 @@ function loadInitialLocale(): LocaleCode {
     // ignore storage errors
   }
   return 'pt-BR';
+}
+
+function loadInitialTheme(): UiTheme {
+  try {
+    const saved = localStorage.getItem(PREF_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
 }
 
 export default function App() {
@@ -77,7 +91,9 @@ export default function App() {
   // Session stays strictly in React memory (never written to localStorage/sessionStorage)
   const [session, setSession] = useState<SessionState | null>(null);
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>('dashboard');
+  const [riskTargetBuildingId, setRiskTargetBuildingId] = useState<string | null>(null);
   const [locale, setLocale] = useState<LocaleCode>(loadInitialLocale);
+  const [theme, setTheme] = useState<UiTheme>(loadInitialTheme);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem(PREF_SIDEBAR_KEY) === '1';
@@ -88,6 +104,21 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem(PREF_THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Tenant-scoped data state hydrated directly from IndexedDB
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -273,6 +304,8 @@ export default function App() {
     return (
       <AuthScreen
         counts={dbCounts}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onAuthenticated={(newSession) => {
           setSession(newSession);
           setActiveRoute('dashboard');
@@ -320,6 +353,8 @@ export default function App() {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           locale={locale}
           onChangeLocale={handleChangeLocale}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           t={t}
         />
 
@@ -338,7 +373,9 @@ export default function App() {
 
         <main
           className={`flex-1 w-full mx-auto ${
-            activeRoute === 'sygma-ai' || activeRoute === 'drawing-intelligence'
+            activeRoute === 'sygma-ai' ||
+            activeRoute === 'drawing-intelligence' ||
+            activeRoute === 'risk-assessment'
               ? 'p-3 sm:p-4 lg:p-5 max-w-[1680px]'
               : 'p-4 sm:p-6 lg:p-8 max-w-[1400px]'
           }`}
@@ -370,6 +407,19 @@ export default function App() {
               buildings={buildings}
               isOnline={isOnline}
               onNotify={notify}
+            />
+          )}
+
+          {activeRoute === 'risk-assessment' && (
+            <RiskAssessmentPage
+              session={session}
+              activeOrg={activeOrg}
+              clients={clients}
+              buildings={buildings}
+              initialSelectedBuildingId={riskTargetBuildingId}
+              onClearInitialBuilding={() => setRiskTargetBuildingId(null)}
+              onNotify={notify}
+              t={t}
             />
           )}
 
@@ -417,6 +467,10 @@ export default function App() {
               auditLogs={auditLogs}
               onRefresh={() => loadWorkspaceData(session)}
               onNotify={notify}
+              onOpenRiskAssessment={(buildingId) => {
+                setRiskTargetBuildingId(buildingId);
+                setActiveRoute('risk-assessment');
+              }}
               t={t}
             />
           )}

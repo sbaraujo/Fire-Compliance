@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Database, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Database, Eye, EyeOff, Lock, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { BRAZIL_STATES } from '../../config/brazilNorms';
 import { BRAND_ASSETS, TECHNICAL_MEDIA } from '../../config/media';
 import { authenticateUser, bootstrapFirstRun } from '../../core/services';
@@ -11,9 +11,16 @@ import { SafeImage } from '../ui/SafeImage';
 interface AuthScreenProps {
   counts: DatabaseOverviewCounts;
   onAuthenticated: (session: SessionState) => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ counts, onAuthenticated }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  counts,
+  onAuthenticated,
+  theme,
+  onToggleTheme,
+}) => {
   const isFirstRun = counts.isEmpty;
 
   // Login state
@@ -153,7 +160,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ counts, onAuthenticated 
       </section>
 
       {/* Right panel: First-run admin setup OR Login */}
-      <section className="lg:col-span-7 xl:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-12">
+      <section className="relative lg:col-span-7 xl:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-12">
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Ativar Modo Dia' : 'Ativar Modo Noite'}
+          aria-pressed={theme === 'dark'}
+          className="absolute top-4 right-4 sm:top-6 sm:right-6 inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EB] bg-white px-3 py-1.5 text-xs font-medium text-[#0A2540] hover:bg-[#F3F6F9] transition-colors"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="w-3.5 h-3.5 text-[#FBBF24]" />
+              <span>Modo Dia</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-3.5 h-3.5 text-[#1677A8]" />
+              <span>Modo Noite</span>
+            </>
+          )}
+        </button>
         <div className="w-full max-w-lg bg-white border border-[#DCE3EB] rounded-lg p-6 sm:p-8">
           {isFirstRun ? (
             <>

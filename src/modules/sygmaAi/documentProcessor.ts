@@ -49,7 +49,23 @@ export function arrayBufferToDataUrl(buffer: ArrayBuffer, mimeType: string): Pro
   });
 }
 
+const decodedDataUrlCache = new Map<string, Uint8Array>();
+const MAX_DECODED_CACHE = 4;
+
+function dataUrlFingerprint(dataUrl: string): string {
+  const len = dataUrl.length;
+  return `${len}:${dataUrl.slice(0, 48)}:${dataUrl.slice(Math.max(0, len - 48))}`;
+}
+
 export function dataUrlToUint8Array(dataUrl: string): Uint8Array {
+  const key = dataUrlFingerprint(dataUrl);
+  const cached = decodedDataUrlCache.get(key);
+  if (cached) {
+    // Move to most-recently-used position and return a fresh copy (PDF.js may detach transferred buffers)
+    decodedDataUrlCache.delete(key);
+    decodedDataUrlCache.set(key, cached);
+    return cached.slice();
+  }
   const commaIdx = dataUrl.indexOf(',');
   const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
   const binStr = atob(base64);
@@ -57,7 +73,14 @@ export function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   for (let i = 0; i < binStr.length; i++) {
     bytes[i] = binStr.charCodeAt(i);
   }
-  return bytes;
+  if (bytes.byteLength <= 40 * 1024 * 1024) {
+    if (decodedDataUrlCache.size >= MAX_DECODED_CACHE) {
+      const oldest = decodedDataUrlCache.keys().next().value;
+      if (oldest) decodedDataUrlCache.delete(oldest);
+    }
+    decodedDataUrlCache.set(key, bytes);
+  }
+  return bytes.slice();
 }
 
 async function computeBufferSha256(buffer: ArrayBuffer): Promise<string> {

@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Printer } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileDown, Printer } from 'lucide-react';
+import { generateStructuredReportPdf, triggerSafeNativePrint } from '../../../core/pdfGenerator';
 import { ENGINEERING_DISCLAIMER } from '../constants';
 import { getStateJurisdiction } from '../normsCatalog';
 import { computeDivergenceMatrix, type LoadedProjectBundle } from '../store';
@@ -18,6 +19,7 @@ export const PreAuditProtocolView: React.FC<PreAuditProtocolViewProps> = ({
   onUpdateItem,
   canEdit,
 }) => {
+  const [pdfBusy, setPdfBusy] = useState(false);
   const state = getStateJurisdiction(project.stateUf);
   const planDocs = bundle.documents.filter((d) => d.docKind === 'PLANTA');
   const uncalibratedPlans = planDocs.filter((d) => !bundle.calibrations.some((c) => c.documentId === d.id));
@@ -107,13 +109,75 @@ export const PreAuditProtocolView: React.FC<PreAuditProtocolViewProps> = ({
               Licenciamento típico da UF: {state.typicalLicenseTerms} · Normas: {state.normPrefix}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="rounded-md border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold text-[#0A2540] hover:bg-[#F3F6F9] flex items-center gap-1.5 no-print"
-          >
-            <Printer className="w-3.5 h-3.5" /> Imprimir lista (PDF)
-          </button>
+          <div className="flex items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={() => triggerSafeNativePrint()}
+              className="rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A2540] hover:bg-[#F3F6F9] flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" /> Imprimir
+            </button>
+            <button
+              type="button"
+              disabled={pdfBusy}
+              onClick={async () => {
+                setPdfBusy(true);
+                try {
+                  const statusLabel: Record<PreAuditCheckItem['status'], string> = {
+                    CONFIRMAR_CBM: 'Confirmar CBM',
+                    CONFORME: 'Verificado / OK',
+                    PENDENTE: 'Pendente',
+                    NAO_APLICAVEL: 'Não aplicável',
+                  };
+                  const slug = project.code.replace(/[^A-Za-z0-9_-]/g, '_');
+                  await generateStructuredReportPdf({
+                    title: 'Pré-Auditoria para Protocolo no Corpo de Bombeiros',
+                    subtitle: `${project.name} · ${state.agency} (${state.name}/${state.uf})`,
+                    code: 'PRE-PROTOCOLO',
+                    revision: project.activeRevision,
+                    orgName: `${state.agency} · ${state.uf}`,
+                    authorName: project.technicalResponsible || 'Responsável Técnico',
+                    authorReg: project.creaReg || undefined,
+                    includeCover: false,
+                    kpis: [
+                      { label: 'Prontidão', value: `${pct}%` },
+                      { label: 'Itens verificados', value: `${doneCount}/${bundle.preAuditItems.length}` },
+                      { label: 'Portões OK', value: `${autoGates.filter((g) => g.ok).length}/${autoGates.length}` },
+                      { label: 'Licenciamento típico', value: state.typicalLicenseTerms },
+                    ],
+                    sections: [
+                      {
+                        heading: '1. Verificações Automáticas de Prontidão',
+                        table: {
+                          headers: ['Critério', 'Situação', 'Detalhe'],
+                          rows: autoGates.map((g) => [g.label, g.ok ? 'OK' : 'Atenção', g.detail]),
+                        },
+                      },
+                      ...grouped.map(([groupName, items], idx) => ({
+                        heading: `${idx + 2}. ${groupName}`,
+                        table: {
+                          headers: ['Requisito', 'Ref. Normativa', 'Status', 'Observações'],
+                          rows: items.map((it) => [
+                            it.requirement,
+                            it.normRef,
+                            statusLabel[it.status] ?? it.status,
+                            it.notes || it.autoHint || '-',
+                          ]),
+                        },
+                      })),
+                    ],
+                    disclaimer: ENGINEERING_DISCLAIMER,
+                    fileName: `SYGMA_PreAuditoria_${slug}_${state.uf}.pdf`,
+                  });
+                } finally {
+                  setPdfBusy(false);
+                }
+              }}
+              className="rounded-md bg-[#1677A8] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#102B46] flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <FileDown className="w-3.5 h-3.5" /> {pdfBusy ? 'Gerando PDF...' : 'Baixar PDF (A4)'}
+            </button>
+          </div>
         </div>
 
         {/* Auto Readiness Gates */}

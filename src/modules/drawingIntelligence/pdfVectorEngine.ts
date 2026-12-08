@@ -38,6 +38,9 @@ export interface ImportLimits {
   maxVectorsPerPage: number;
   analysisDpi: number; // 72, 150, 200, 300
   timeoutMs: number;
+  pageRange?: string; // e.g. "1-4, 7, 10-12"
+  generateThumbnails?: boolean; // default true
+  skipVectorExtraction?: boolean; // fast image-only mode for scanned PDFs
 }
 
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
@@ -46,7 +49,49 @@ export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   maxVectorsPerPage: 2500,
   analysisDpi: 150,
   timeoutMs: 90_000,
+  generateThumbnails: true,
+  skipVectorExtraction: false,
 };
+
+/** Parses user page range strings like "1-3, 5, 8-10" clamped to [1..totalPages] and maxPages. */
+export function parsePdfPageRange(
+  raw: string | undefined,
+  totalPages: number,
+  maxPages: number
+): number[] {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) {
+    const count = Math.min(totalPages, maxPages);
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+  const picked = new Set<number>();
+  const parts = trimmed.split(/[;,]+/);
+  for (const part of parts) {
+    const tok = part.trim();
+    if (!tok) continue;
+    const rangeMatch = tok.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (rangeMatch) {
+      const a = Math.max(1, Math.min(totalPages, Number(rangeMatch[1])));
+      const b = Math.max(1, Math.min(totalPages, Number(rangeMatch[2])));
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      for (let p = lo; p <= hi && picked.size < maxPages; p++) picked.add(p);
+    } else if (/^\d+$/.test(tok)) {
+      const n = Number(tok);
+      if (n >= 1 && n <= totalPages && picked.size < maxPages) picked.add(n);
+    }
+  }
+  if (picked.size === 0) {
+    const count = Math.min(totalPages, maxPages);
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+  return Array.from(picked).sort((a, b) => a - b);
+}
+
+const yieldToMain = (): Promise<void> =>
+  new Promise((resolve) => {
+    window.setTimeout(resolve, 0);
+  });
 
 export interface ImportProgress {
   stage: string;
@@ -399,12 +444,25 @@ function extractVectorsFromOpList(params: {
   };
 
   let curPath: NormPt[] = [];
+  const seenSegments = new Set<string>();
+
   const pushGeom = (geomType: SfddmEntity['geomType'], pts: NormPt[], isFilled = false) => {
-    if (vectors.length >= maxVectors || pts.length < 2) return;
-    // Skip microscopic noise (< 0.15% of page width)
+    if (pts.length < 2) return;
+    if (vectors.length >= maxVectors) return;
+    // Skip microscopic noise (< 0.15% of page width) and deduplicate overlapping CAD hairline segments
     if (geomType === 'LINE') {
       const len = Math.hypot(pts[1].x - pts[0].x, (pts[1].y - pts[0].y) / aspectRatio);
       if (len < 0.0015) return;
+      const ax = Math.round(pts[0].x * 2000);
+      const ay = Math.round(pts[0].y * 2000);
+      const bx = Math.round(pts[1].x * 2000);
+      const by = Math.round(pts[1].y * 2000);
+      const segKey =
+        ax < bx || (ax === bx && ay <= by)
+          ? `${ax},${ay}:${bx},${by}`
+          : `${bx},${by}:${ax},${ay}`;
+      if (seenSegments.has(segKey)) return;
+      seenSegments.add(segKey);
     }
     const orient = geomType === 'RECT' ? 'CLOSED' : classifyOrientation(pts, aspectRatio);
     const lwRounded = Number(Math.max(0.25, Math.min(12, lineWidth)).toFixed(1));
@@ -897,7 +955,7 @@ export async function importDrawingFile(params: {
     ...(params.customSymbols ?? []),
   ];
 
-  onProgress?.({ stage: 'Validando arquivo e calculando assinatura SHA-256...', percent: 8 });
+  onProgress?.({ stage: 'Validando arquivo e verificando integridade...', percent: 8 });
   checkAbort();
 
   const buffer = await file.arrayBuffer();
@@ -953,15 +1011,24 @@ export async function importDrawingFile(params: {
 
     try {
       const totalInFile = pdfDoc.numPages;
-      const pagesToProcess = Math.min(totalInFile, limits.maxPages);
-      if (totalInFile > limits.maxPages) {
+      const targetPages = parsePdfPageRange(limits.pageRange, totalInFile, limits.maxPages);
+      if (limits.pageRange?.trim()) {
+        warnings.push(
+          `Faixa personalizada aplicada: ${targetPages.length} de ${totalInFile} página(s) importada(s) (${targetPages.join(', ')}).`
+        );
+      } else if (totalInFile > limits.maxPages) {
         warnings.push(
           `O PDF possui ${totalInFile} páginas; processadas as primeiras ${limits.maxPages} conforme limite configurado.`
         );
       }
 
-      for (let p = 1; p <= pagesToProcess; p++) {
+      for (let idxP = 0; idxP < targetPages.length; idxP++) {
+        const p = targetPages[idxP];
         checkAbort();
+        if (typeof window !== 'undefined' && idxP > 0) {
+          await yieldToMain();
+          checkAbort();
+        }
         if (performance.now() - startedAt > limits.timeoutMs) {
           warnings.push(
             `Tempo limite de processamento (${Math.round(limits.timeoutMs / 1000)} s) atingido na página ${p}. Páginas anteriores foram preservadas.`
@@ -971,10 +1038,10 @@ export async function importDrawingFile(params: {
 
         const pStart = performance.now();
         onProgress?.({
-          stage: `Extraindo vetores, textos e miniatura — página ${p} de ${pagesToProcess}...`,
-          percent: 18 + Math.round(((p - 1) / pagesToProcess) * 76),
-          currentPage: p,
-          totalPages: pagesToProcess,
+          stage: `Processando página ${p} (${idxP + 1} de ${targetPages.length})...`,
+          percent: 18 + Math.round((idxP / Math.max(1, targetPages.length)) * 76),
+          currentPage: idxP + 1,
+          totalPages: targetPages.length,
         });
 
         const page = await pdfDoc.getPage(p);
@@ -1088,31 +1155,33 @@ export async function importDrawingFile(params: {
           }
         }
 
-        // 2. Extract real vector primitives via operator list
+        // 2. Extract real vector primitives via operator list (skippable in ultra-fast scanned mode)
         let vectors: SfddmEntity[] = [];
         let embeddedImageCount = 0;
         let bounds = { minX: 0.03, minY: 0.03, maxX: 0.97, maxY: 0.97 };
-        try {
-          const opList = await page.getOperatorList();
-          const res = extractVectorsFromOpList({
-            opList,
-            viewportTransform: vpTransform,
-            vpWidth: vp1.width,
-            vpHeight: vp1.height,
-            maxVectors: limits.maxVectorsPerPage,
-            organizationId: params.organizationId,
-            drawingId,
-            projectId: params.projectId,
-            buildingId: params.buildingId,
-            pageNumber: p,
-            floorLabel: detectedFloor,
-            now,
-          });
-          vectors = res.vectors;
-          embeddedImageCount = res.embeddedImageCount;
-          bounds = res.bounds;
-        } catch {
-          warnings.push(`Página ${p}: não foi possível decodificar a lista de vetores; renderização visual preservada.`);
+        if (!limits.skipVectorExtraction) {
+          try {
+            const opList = await page.getOperatorList();
+            const res = extractVectorsFromOpList({
+              opList,
+              viewportTransform: vpTransform,
+              vpWidth: vp1.width,
+              vpHeight: vp1.height,
+              maxVectors: limits.maxVectorsPerPage,
+              organizationId: params.organizationId,
+              drawingId,
+              projectId: params.projectId,
+              buildingId: params.buildingId,
+              pageNumber: p,
+              floorLabel: detectedFloor,
+              now,
+            });
+            vectors = res.vectors;
+            embeddedImageCount = res.embeddedImageCount;
+            bounds = res.bounds;
+          } catch {
+            warnings.push(`Página ${p}: não foi possível decodificar a lista de vetores; renderização visual preservada.`);
+          }
         }
 
         // Update floor labels if detected mid-page
@@ -1133,12 +1202,12 @@ export async function importDrawingFile(params: {
           sheetFormat: sheet.format,
         });
 
-        // 4. Generate compact JPEG thumbnail (works in browser canvas; gracefully empty in headless/node)
+        // 4. Generate compact JPEG thumbnail (optional for speed on huge multi-page sets)
         let thumbnailDataUrl = '';
-        if (typeof document !== 'undefined') {
+        if (limits.generateThumbnails !== false && typeof document !== 'undefined') {
           try {
-            const thumbScale = Math.min(220 / vp1.width, 155 / vp1.height, 0.42);
-            const tvp = page.getViewport({ scale: Math.max(0.1, thumbScale) });
+            const thumbScale = Math.min(200 / vp1.width, 140 / vp1.height, 0.36);
+            const tvp = page.getViewport({ scale: Math.max(0.08, thumbScale) });
             const canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.floor(tvp.width));
             canvas.height = Math.max(1, Math.floor(tvp.height));
@@ -1147,7 +1216,7 @@ export async function importDrawingFile(params: {
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
               await page.render({ canvasContext: ctx, viewport: tvp, canvas }).promise;
-              thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+              thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.68);
             }
           } catch {
             thumbnailDataUrl = '';
@@ -1349,8 +1418,25 @@ export async function importDrawingFile(params: {
   return { drawing, dataUrl, entities: allEntities };
 }
 
+interface CachedRasterEntry {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  widthPts: number;
+  heightPts: number;
+}
+
+const rasterPageCache = new Map<string, CachedRasterEntry>();
+const MAX_RASTER_CACHE = 8;
+
+function rasterCacheKey(dataUrl: string, pageNumber: number, dpi: number): string {
+  const len = dataUrl.length;
+  return `${len}:${dataUrl.slice(0, 32)}:${dataUrl.slice(Math.max(0, len - 32))}:p${pageNumber}:d${dpi}`;
+}
+
 /**
- * Renders a PDF page to an offscreen canvas at the requested DPI (72..300) safely.
+ * Renders a PDF page to an offscreen canvas at the requested DPI (72..300) safely,
+ * using an in-memory LRU canvas cache for instant page switching & re-renders.
  */
 export async function rasterizePdfPage(params: {
   pdfDataUrl: string;
@@ -1358,6 +1444,25 @@ export async function rasterizePdfPage(params: {
   dpi: number;
   canvas: HTMLCanvasElement;
 }): Promise<{ width: number; height: number; widthPts: number; heightPts: number }> {
+  const key = rasterCacheKey(params.pdfDataUrl, params.pageNumber, params.dpi);
+  const hit = rasterPageCache.get(key);
+  if (hit) {
+    rasterPageCache.delete(key);
+    rasterPageCache.set(key, hit);
+    params.canvas.width = hit.width;
+    params.canvas.height = hit.height;
+    const ctx = params.canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(hit.canvas, 0, 0);
+      return {
+        width: hit.width,
+        height: hit.height,
+        widthPts: hit.widthPts,
+        heightPts: hit.heightPts,
+      };
+    }
+  }
+
   const bytes = dataUrlToUint8Array(params.pdfDataUrl);
   const loadingTask = pdfjsLib.getDocument({ data: bytes, enableXfa: false });
   const doc = await loadingTask.promise;
@@ -1378,6 +1483,29 @@ export async function rasterizePdfPage(params: {
     ctx.fillRect(0, 0, params.canvas.width, params.canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp, canvas: params.canvas }).promise;
     page.cleanup();
+
+    // Store compact copy in LRU cache for fast page toggling
+    if (typeof document !== 'undefined') {
+      const snap = document.createElement('canvas');
+      snap.width = params.canvas.width;
+      snap.height = params.canvas.height;
+      const sctx = snap.getContext('2d');
+      if (sctx) {
+        sctx.drawImage(params.canvas, 0, 0);
+        if (rasterPageCache.size >= MAX_RASTER_CACHE) {
+          const oldest = rasterPageCache.keys().next().value;
+          if (oldest) rasterPageCache.delete(oldest);
+        }
+        rasterPageCache.set(key, {
+          canvas: snap,
+          width: params.canvas.width,
+          height: params.canvas.height,
+          widthPts: vp1.width,
+          heightPts: vp1.height,
+        });
+      }
+    }
+
     return {
       width: params.canvas.width,
       height: params.canvas.height,

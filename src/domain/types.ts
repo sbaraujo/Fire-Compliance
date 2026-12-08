@@ -256,6 +256,7 @@ export type ActiveRoute =
   | 'dashboard'
   | 'drawing-intelligence'
   | 'sygma-ai'
+  | 'risk-assessment'
   | 'organizations'
   | 'users'
   | 'clients'

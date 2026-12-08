@@ -14,6 +14,7 @@ export interface TranslationDictionary {
     dashboard: string;
     drawingIntelligence: string;
     sygmaAi: string;
+    riskAssessment: string;
     organizations: string;
     users: string;
     clients: string;
@@ -28,6 +29,8 @@ export interface TranslationDictionary {
     organization: string;
     signOut: string;
     installApp: string;
+    lightMode: string;
+    darkMode: string;
     online: string;
     offline: string;
     pendingSync: string;
@@ -66,6 +69,8 @@ export interface TranslationDictionary {
     clientsSubtitle: string;
     buildingsTitle: string;
     buildingsSubtitle: string;
+    riskAssessmentTitle: string;
+    riskAssessmentSubtitle: string;
     backupTitle: string;
     backupSubtitle: string;
     manualTitle: string;
@@ -80,6 +85,7 @@ const ptBR: TranslationDictionary = {
     dashboard: 'Dashboard',
     drawingIntelligence: 'Drawing · PDF & CAD',
     sygmaAi: 'SYGMA AI · Projetos',
+    riskAssessment: 'Risco & Laudo PDF',
     organizations: 'Organizações',
     users: 'Usuários & Perfis',
     clients: 'Clientes',
@@ -94,6 +100,8 @@ const ptBR: TranslationDictionary = {
     organization: 'Organização ativa',
     signOut: 'Sair',
     installApp: 'Instalar app',
+    lightMode: 'Modo Dia',
+    darkMode: 'Modo Noite',
     online: 'Online',
     offline: 'Offline',
     pendingSync: 'pendente(s) na fila',
@@ -132,6 +140,8 @@ const ptBR: TranslationDictionary = {
     clientsSubtitle: 'Cadastro central de contratantes vinculados à organização ativa, com arquivamento e histórico.',
     buildingsTitle: 'Edificações',
     buildingsSubtitle: 'Cadastro técnico de imóveis, parâmetros construtivos, histórico de reformas, anexos e passaporte digital.',
+    riskAssessmentTitle: 'Avaliação de Risco de Incêndio & Gerador de PDF',
+    riskAssessmentSubtitle: 'Matriz 5×5, índice técnico de 6 fatores, checklist de sistemas preventivos, plano de ação e emissão de relatório A4 em PDF.',
     backupTitle: 'Backup, Restauração & Auditoria',
     backupSubtitle: 'Cópias de segurança com verificação de integridade, restauração guiada, histórico de ações e portabilidade LGPD.',
     manualTitle: 'Manual Oficial de Uso',
@@ -179,6 +189,7 @@ const es: TranslationDictionary = {
     dashboard: 'Panel',
     drawingIntelligence: 'Drawing · PDF y CAD',
     sygmaAi: 'SYGMA AI · Proyectos',
+    riskAssessment: 'Riesgo y PDF',
     organizations: 'Organizaciones',
     users: 'Usuarios y Perfiles',
     clients: 'Clientes',
@@ -193,6 +204,8 @@ const es: TranslationDictionary = {
     organization: 'Organización activa',
     signOut: 'Salir',
     installApp: 'Instalar app',
+    lightMode: 'Modo Día',
+    darkMode: 'Modo Noche',
     online: 'En línea',
     offline: 'Sin conexión',
     pendingSync: 'pendiente(s) en cola',
@@ -231,6 +244,8 @@ const es: TranslationDictionary = {
     clientsSubtitle: 'Registro central de clientes de la organización activa con archivo e historial.',
     buildingsTitle: 'Edificaciones',
     buildingsSubtitle: 'Catastro técnico de inmuebles, parámetros constructivos, reformas, adjuntos y pasaporte digital.',
+    riskAssessmentTitle: 'Evaluación de Riesgo de Incendio y Generador PDF',
+    riskAssessmentSubtitle: 'Matriz 5×5, índice técnico de 6 factores, lista de verificación, plan de acción y reporte A4 en PDF.',
     backupTitle: 'Respaldo, Restauración y Auditoría',
     backupSubtitle: 'Copias de seguridad verificadas, restauración guiada, historial de acciones y portabilidad.',
     manualTitle: 'Manual Oficial de Uso',
@@ -246,6 +261,7 @@ const en: TranslationDictionary = {
     dashboard: 'Dashboard',
     drawingIntelligence: 'Drawing · PDF & CAD',
     sygmaAi: 'SYGMA AI · Projects',
+    riskAssessment: 'Fire Risk & PDF',
     organizations: 'Organizations',
     users: 'Users & Roles',
     clients: 'Clients',
@@ -260,6 +276,8 @@ const en: TranslationDictionary = {
     organization: 'Active organization',
     signOut: 'Sign out',
     installApp: 'Install app',
+    lightMode: 'Day Mode',
+    darkMode: 'Night Mode',
     online: 'Online',
     offline: 'Offline',
     pendingSync: 'pending in queue',
@@ -298,6 +316,8 @@ const en: TranslationDictionary = {
     clientsSubtitle: 'Central client registry isolated to the active organization with archive and history.',
     buildingsTitle: 'Buildings',
     buildingsSubtitle: 'Technical building registry, construction attributes, reform log, attachments, and digital passport.',
+    riskAssessmentTitle: 'Fire Risk Assessment & PDF Generator',
+    riskAssessmentSubtitle: '5×5 matrix, 6-factor risk index, fire protection checklist, action plan, and downloadable A4 PDF reports.',
     backupTitle: 'Backup, Restore & Audit',
     backupSubtitle: 'Verified backup export, guided restore, sync queue, audit history, and data portability.',
     manualTitle: 'Official User Manual',
