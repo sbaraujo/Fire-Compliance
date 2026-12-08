@@ -1,0 +1,8 @@
+{
+  "name": "SYGMA FIRE COMPLIANCE AI",
+  "description": "Plataforma profissional de Engenharia de Segurança Contra Incêndios e Conformidade de Edificações (offline-first, multi-tenant) — SYGMA AIS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
